@@ -1,7 +1,14 @@
-# Continuidad · 29 de octubre de 2026
+# Continuidad · 16 de noviembre de 2026
 
 ## Estado útil
 
+- Iconos de cielo: `35470e2` desplegado el 16/11/2026 por petición de Iván.
+  Sol y nubes cubre 15–<85 % de nubosidad y el SVG deja más sol visible. Las filas
+  diarias resumen las horas diurnas disponibles en lugar de usar la hora central.
+  Actions 43936571421 y Coolify w7aosqceboqo7htlb3m4955u correctos. Imagen exacta
+  healthy, HTTPS/health 200, Kuma Up, volumen y montaje de solo lectura correctos.
+  Comprobados los iconos con datos sintéticos y visualmente en la web pública.
+  Registro canónico publicado en oracle-vps-infra como `d4525e3`.
 - WeatherNext: acceso aprobado y comprobado con ADC del propietario. Proyecto
   dedicado `climateapp-weathernext`, dataset `weathernext_3`, región US y billing
   deshabilitado. Cloud Billing API y Earth Engine API habilitadas, sin vincular
