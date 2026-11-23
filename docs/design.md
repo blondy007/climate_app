@@ -57,8 +57,16 @@ repetidas con su zona, y la portada sigue describiendo la próxima hora prevista
 Los iconos por hora muestran sol y nubes entre el 15 % y menos del 85 % de
 nubosidad. El icono diario resume las horas diurnas disponibles: solo muestra
 un cielo despejado o nuboso si más de tres cuartas partes de las horas con
-datos coinciden; en los demás casos muestra nubes y claros. Si solo hay horas
-nocturnas, las usa con icono nocturno. Se mantiene la prioridad de precipitación.
+datos coinciden. En los demás casos muestra nubes y claros. Si solo hay horas
+nocturnas, las usa con icono nocturno.
+
+Una hora muestra lluvia desde 0,1 mm y un 50 % de probabilidad cuando la fuente
+aporta ese porcentaje. Con solo el dato en mm, se usa el umbral de cantidad.
+El día lleva el icono de lluvia si se cumple ese criterio en al menos la mitad
+de las horas de su resumen. Cuando la lluvia se concentra en algunas horas,
+una gota acompaña al icono del cielo. El porcentaje de la fila diaria es el
+máximo horario disponible. Si el icono indica lluvia de horas sin probabilidad
+y el máximo conocido es inferior al 50 %, la fila muestra los mm acumulados.
 
 La previsión muestra temperatura y sensación térmica juntas en portada, horas y
 rangos diarios; Evolución muestra ambas curvas. Comparar modelos y Climatología

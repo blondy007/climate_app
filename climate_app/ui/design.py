@@ -14,6 +14,7 @@ WEEKDAYS = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "do
 MONTHS = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre")
 CLEAR_BELOW, CLOUDY_FROM = 15, 85
 RAIN_FROM = 0.1  # mm
+RAIN_PROBABILITY_FROM = 50  # %
 
 
 def text(value):
@@ -52,12 +53,17 @@ def is_daytime(hour):
 def weather_kind(row, timezone="Europe/Madrid"):
     when = row.get("valid_time")
     hour = pd.Timestamp(when).tz_convert(timezone).hour if pd.notna(when) else 12
-    return sky_condition(row.get("cloud_cover"), row.get("precipitation"), is_daytime(hour))
-
-
-def sky_condition(cloud, rain, daytime):
-    if pd.notna(rain) and rain >= RAIN_FROM:
+    if rain_expected(row.get("precipitation"), row.get("precip_probability")):
         return "rain", "Precipitación prevista"
+    return sky_condition(row.get("cloud_cover"), is_daytime(hour))
+
+
+def rain_expected(amount, probability):
+    return (pd.notna(amount) and amount >= RAIN_FROM
+            and (pd.isna(probability) or probability >= RAIN_PROBABILITY_FROM))
+
+
+def sky_condition(cloud, daytime):
     if pd.notna(cloud) and cloud >= CLOUDY_FROM:
         return "cloud", "Cielo nuboso"
     if pd.notna(cloud) and cloud >= CLEAR_BELOW:
@@ -67,10 +73,17 @@ def sky_condition(cloud, rain, daytime):
     return ("sun" if daytime else "night"), "Cielo despejado"
 
 
-def daily_weather_kind(samples, precipitation, timezone):
+def daily_weather_kind(samples, timezone):
     local_hours = samples.valid_time.dt.tz_convert(timezone).dt.hour
     daytime = is_daytime(local_hours)
-    relevant = samples[daytime] if daytime.any() else samples
+    has_daylight_hours = daytime.any()
+    relevant = samples[daytime] if has_daylight_hours else samples
+    rainy = pd.Series([rain_expected(amount, probability) for amount, probability in
+                       zip(samples.precipitation, samples.precip_probability)], index=samples.index, dtype=bool)
+    relevant_rain = rainy[daytime] if has_daylight_hours else rainy
+    if relevant_rain.mean() >= .5:
+        return "rain", "Lluvia en buena parte del día" if has_daylight_hours else "Lluvia en buena parte de la noche"
+
     cloud = relevant.cloud_cover.dropna()
     # Keep the mixed icon if at least a quarter of the known hours differ from
     # an otherwise clear or cloudy day. A lone noon forecast cannot decide it.
@@ -82,11 +95,17 @@ def daily_weather_kind(samples, precipitation, timezone):
             representative = 100
         else:
             representative = 50
-    return sky_condition(representative, precipitation, daytime.any())
+    kind, condition = sky_condition(representative, has_daylight_hours)
+    if rainy.any():
+        label = "Lluvia en algunas horas" if relevant_rain.any() else "Lluvia fuera de las horas diurnas"
+        return f"{kind}_with_rain", label if kind == "unknown" else f"{condition} · {label}"
+    return kind, condition
 
 
-def weather_svg(kind="partly", size=80):
+def weather_svg(kind="partly", size=80, *, label=None):
     # No borrowed assets, fonts, external icon requests or image subscriptions.
+    brief_rain = kind.endswith("_with_rain")
+    kind = kind.removesuffix("_with_rain")
     sun = '<circle cx="49" cy="43" r="20" fill="#FFC95D"/><g stroke="#FFD57A" stroke-width="3" stroke-linecap="round"><path d="M49 13V7M49 79v-6M19 43h-6M85 43h-6M28 22l-4-4M74 68l-4-4M28 64l-4 4M74 18l-4 4"/></g>'
     cloud = '<path d="M26 76a18 18 0 0 1-1-36 27 27 0 0 1 51-2 19 19 0 0 1 0 38Z" fill="#F2F8FC" stroke="#91ACBF" stroke-width="1.5"/><path d="M26 76a18 18 0 0 1-15-8c15 4 31 1 44-8 12-8 22-8 36-7a19 19 0 0 1-15 23Z" fill="#DCEAF2"/>'
     moon = '<path d="M77 73A34 34 0 0 1 44 16a29 29 0 0 0 33 57Z" fill="#E8F2FF" stroke="#91ACBF" stroke-width="1.5" stroke-linejoin="round"/><path d="m79 20 2 6 6 2-6 2-2 6-2-6-6-2 6-2Z" fill="#FFC95D"/>'
@@ -105,7 +124,12 @@ def weather_svg(kind="partly", size=80):
             art += '<path d="m34 85-4 10m27-10-4 10m27-10-4 10" stroke="#7BCCFF" stroke-width="5" stroke-linecap="round"/>'
         elif kind == "snow":
             art += '<g fill="#9BD9FF"><circle cx="31" cy="91" r="3"/><circle cx="54" cy="88" r="3"/><circle cx="76" cy="94" r="3"/></g>'
-    return f'<svg class="weather-icon" width="{size}" height="{size}" viewBox="0 0 110 110" role="img" aria-label="{text({"sun":"Despejado","night":"Noche despejada","partly":"Sol y nubes","partly_night":"Noche con nubes y claros","cloud":"Nuboso","rain":"Precipitación","snow":"Nieve","unknown":"Sin dato de nubosidad"}.get(kind,"Tiempo"))}">{art}</svg>'
+    if brief_rain:
+        art += '<path d="M80 78c-2 4-7 9-7 13a7 7 0 0 0 14 0c0-4-5-9-7-13Z" fill="#7BCCFF" stroke="#37719A" stroke-width="1.5"/>'
+    accessible_name = label or {"sun": "Despejado", "night": "Noche despejada", "partly": "Sol y nubes",
+                                "partly_night": "Noche con nubes y claros", "cloud": "Nuboso",
+                                "rain": "Precipitación", "snow": "Nieve", "unknown": "Sin dato de nubosidad"}.get(kind, "Tiempo")
+    return f'<svg class="weather-icon" width="{size}" height="{size}" viewBox="0 0 110 110" role="img" aria-label="{text(accessible_name)}">{art}</svg>'
 
 
 def apply_design():
@@ -216,13 +240,19 @@ def daily_cards(daily, main, timezone, on_select, selected_day=None):
         for _, day in daily.iterrows():
             label = day_label(day.date, timezone)
             samples = main[main.valid_time.dt.tz_convert(timezone).dt.date == day.date]
-            kind, condition = daily_weather_kind(samples, day.precipitation, timezone)
+            kind, condition = daily_weather_kind(samples, timezone)
             start = max(0, min(100, 100 * (day.minimum - low) / span)) if pd.notna(day.minimum) and pd.notna(low) else 0
             width = max(3, min(100 - start, 100 * (day.maximum - day.minimum) / span)) if pd.notna(day.maximum) and pd.notna(day.minimum) else 0
-            rain = value(day.probability,"%") if pd.notna(day.probability) else value(day.precipitation," mm",1)
+            has_rain_icon = kind == "rain" or kind.endswith("_with_rain")
+            # A rain icon alongside a low percentage means the rain came from
+            # hours without probability data. Show the accumulation instead.
+            show_probability = pd.notna(day.probability) and (not has_rain_icon or day.probability >= RAIN_PROBABILITY_FROM)
+            rain = value(day.probability,"%") if show_probability else value(day.precipitation," mm",1)
+            rain_label = "Probabilidad horaria máxima de lluvia" if show_probability else "Precipitación acumulada en las horas disponibles"
+            rain_indicator = f'<span class="day-rain" title="{rain_label}">{text(rain)}</span>'
             with st.container():
                 active = " selected-day" if selected_day == day.date.isoformat() else ""
-                st.markdown(f'<div class="day-row{active}"><div><strong>{text(label)}</strong><small>{day.date:%d/%m}</small></div><span title="{text(condition)}">{weather_svg(kind,38)}</span><span class="day-rain">{text(rain)}</span><span class="day-low">{value(day.minimum,"°")}<small class="day-feels" title="Sensación mínima estimada">{value(day.feels_minimum,"°")}</small></span><span class="day-range"><span class="temperature-track"><i style="left:{start:.2f}%;width:{width:.2f}%"></i></span><small>Sensación</small></span><span class="day-high"><strong>{value(day.maximum,"°")}</strong><small class="day-feels" title="Sensación máxima estimada">{value(day.feels_maximum,"°")}</small></span></div>', unsafe_allow_html=True)
+                st.markdown(f'<div class="day-row{active}"><div><strong>{text(label)}</strong><small>{day.date:%d/%m}</small></div><span title="{text(condition)}">{weather_svg(kind,38,label=condition)}</span>{rain_indicator}<span class="day-low">{value(day.minimum,"°")}<small class="day-feels" title="Sensación mínima estimada">{value(day.feels_minimum,"°")}</small></span><span class="day-range"><span class="temperature-track"><i style="left:{start:.2f}%;width:{width:.2f}%"></i></span><small>Sensación</small></span><span class="day-high"><strong>{value(day.maximum,"°")}</strong><small class="day-feels" title="Sensación máxima estimada">{value(day.feels_maximum,"°")}</small></span></div>', unsafe_allow_html=True)
                 st.button(f"Ver horas de {label}, {day.date:%d/%m}", key=f"forecast_day_{day.date.isoformat()}",
                           on_click=on_select, args=(day.date.isoformat(),), use_container_width=True)
         st.markdown('<p class="card-footnote">Temperatura arriba; sensación estimada a la sombra abajo. Mínima / máxima y lluvia de las horas disponibles. Hoy y el último día pueden estar incompletos. — indica que falta algún dato necesario.</p>', unsafe_allow_html=True)
