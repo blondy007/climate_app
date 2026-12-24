@@ -1,0 +1,25 @@
+name: ARM64 release check
+on:
+  push:
+    branches: [codex/seguridad-arm64-20261224]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - name: Build and verify the release container on loopback
+        run: |
+          set -eu
+          test "$(uname -m)" = aarch64
+          docker build --iidfile "$RUNNER_TEMP/image.id" -t candidate .
+          cat "$RUNNER_TEMP/image.id"
+          docker run -d --name smoke -p 127.0.0.1:18080:8501  candidate
+          trap 'docker stop smoke >/dev/null' EXIT
+          curl --retry 20 --retry-delay 2 --retry-all-errors --max-time 10 -fsS -o /dev/null http://127.0.0.1:18080/_stcore/health
+          curl -fsS --max-time 20 -o /dev/null http://127.0.0.1:18080/
+          test "$(docker inspect -f '{{.State.Running}}' smoke)" = true
