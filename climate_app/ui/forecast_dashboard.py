@@ -429,7 +429,7 @@ def forecast_view(store, location, frame):
         climate_variable = st.radio("Dato de referencia", ["temperature", "feels_like"], horizontal=True,
                                     format_func=lambda key: METRICS[key][0], key="forecast_climate_variable")
         target_index = st.select_slider("Hora que quieres comparar", options=list(range(len(main))), value=min(23, len(main) - 1),
-                                        format_func=lambda i: main.iloc[i].valid_time.tz_convert(location.timezone).strftime("%d/%m %H:%M"))
+                                        format_func=lambda i: i if isinstance(i, str) else main.iloc[i].valid_time.tz_convert(location.timezone).strftime("%d/%m %H:%M"))
         target = main.iloc[target_index]
         baseline = climatology(observations, target.valid_time, target[climate_variable], location.timezone, variable=climate_variable)
         if climate_variable == "feels_like":
