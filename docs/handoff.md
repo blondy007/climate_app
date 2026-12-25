@@ -7,7 +7,11 @@
   `stColumn`, con máscaras centradas sin depender del ancho de las etiquetas.
   Prueba local con datos sintéticos en `scripts/check_browser_layout.cjs`:
   cuatro vistas a 320, 360, 390, 430 y 1366 px, sin desbordamiento de página.
-  Pendiente aceptación de Iván en Brave para Android físico.
+  Tiempo publicado en `844b8e2`. La revisión física detectó en Ajustes filas
+  apiladas y contraste insuficiente. Se ajustan las filas a `stLayoutWrapper`
+  y los desplegables a la paleta activa. `scripts/check_settings_layout.cjs`
+  cubre los cinco anchos con datos sintéticos, claro, oscuro y automático.
+  Pendiente nueva aceptación de Ajustes en Brave para Android físico.
 
 - Iconos de cielo: `35470e2` desplegado el 16/11/2026 por petición de Iván.
   Sol y nubes cubre 15–<85 % de nubosidad y el SVG deja más sol visible. Las filas

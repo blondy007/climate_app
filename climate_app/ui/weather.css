@@ -184,13 +184,38 @@ input::placeholder,textarea::placeholder { color:var(--muted); opacity:1; }
 .element-container:has(.settings-model-anchor)+.element-container [data-baseweb="radio"] { width:100%; height:100%; box-sizing:border-box; align-self:stretch; min-width:0; min-height:44px; justify-content:flex-start; border:1px solid var(--line); padding:10px 14px; background:var(--surface); }
 .element-container:has(.settings-model-anchor)+.element-container [data-baseweb="radio"]:has(input:checked) { background:#193e4d; border-color:#193e4d; }
 .element-container:has(.settings-model-anchor)+.element-container [data-baseweb="radio"] p { overflow-wrap:anywhere; }
-[data-testid="stVerticalBlock"]:has(>.element-container .place-row-anchor) { padding:14px 0; gap:10px; border-bottom:1px solid var(--line); }
-[data-testid="stVerticalBlock"]:has(>.element-container .place-row-anchor)>[data-testid="stHorizontalBlock"]:has(.place-label),
-[data-testid="stVerticalBlock"]:has(>.element-container .place-alias-anchor)>[data-testid="stHorizontalBlock"] { align-items:center; flex-wrap:nowrap!important; gap:8px; }
-[data-testid="stVerticalBlock"]:has(>.element-container .place-row-anchor)>[data-testid="stHorizontalBlock"]:has(.place-label)>[data-testid="stColumn"]:first-child,
-[data-testid="stVerticalBlock"]:has(>.element-container .place-alias-anchor)>[data-testid="stHorizontalBlock"]>[data-testid="stColumn"]:first-child { flex:1 1 0!important; min-width:0!important; width:auto!important; }
-[data-testid="stVerticalBlock"]:has(>.element-container .place-row-anchor)>[data-testid="stHorizontalBlock"]:has(.place-label)>[data-testid="stColumn"]:not(:first-child),
-[data-testid="stVerticalBlock"]:has(>.element-container .place-alias-anchor)>[data-testid="stHorizontalBlock"]>[data-testid="stColumn"]:not(:first-child) { flex:0 0 44px!important; min-width:44px!important; width:44px!important; }
+[data-testid="stVerticalBlock"]:has(>.element-container .settings-details-anchor) {
+  /* Match the app palette even when Streamlit itself uses its light theme. */
+  .stExpander summary { color:var(--ink); background:transparent; min-height:44px; padding-inline:10px; }
+  .stExpander details[open] > summary { background:var(--soft); }
+  .stExpander details > summary:is(:hover,:focus-visible,:active) { background:var(--hover); }
+  .stExpander summary:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+  .stExpander summary [data-testid="stIconMaterial"] { color:var(--ink); }
+  .stExpander .stTooltipIcon .stTooltipHoverTarget svg.icon { stroke:var(--ink); }
+  .stExpander .stTooltipIcon .stTooltipHoverTarget { min-width:24px; min-height:24px; display:inline-flex; align-items:center; justify-content:center; }
+  .stExpander [data-testid="stWidgetLabel"] p { color:var(--ink); }
+  .stExpander [data-baseweb="input"] { border-color:var(--muted); }
+  .stExpander [data-baseweb="input"]:focus-within { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
+  .stExpander [data-baseweb="input"] button { background:var(--surface); color:var(--ink); }
+  .stExpander [data-baseweb="input"] button:hover { background:var(--hover); }
+  .stExpander [data-baseweb="input"] button svg { fill:currentColor; }
+  .stExpander button:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+  .stExpander [data-testid="stFormSubmitButton"] button { min-height:44px; }
+}
+/* Streamlit wraps each set of columns in stLayoutWrapper. Scope to the
+   immediate layout so a nested action cannot restyle the settings columns. */
+[data-testid="stVerticalBlock"]:has(>.element-container :is(.place-row-anchor,.place-alias-anchor,.place-confirm-anchor)) {
+  gap:8px;
+  & > [data-testid="stLayoutWrapper"] > [data-testid="stHorizontalBlock"] {
+    align-items:center;
+    flex-wrap:nowrap!important;
+    gap:8px;
+    & > [data-testid="stColumn"] { flex:1 1 0!important; min-width:0!important; width:auto; }
+    & > [data-testid="stColumn"]:has(.place-action-icon) { flex:0 0 44px!important; width:44px; }
+  }
+}
+[data-testid="stVerticalBlock"]:has(>.element-container .place-row-anchor) { padding:10px 0; border-bottom:1px solid var(--line); }
+[data-testid="stVerticalBlock"]:has(>.element-container .place-confirm-anchor) .stButton button { min-height:44px; width:100%; }
 .element-container:has(.place-action-icon),.element-container:has(.place-alias-anchor),.element-container:has(.place-confirm-anchor) { display:none; }
 .element-container:has(.place-action-icon)+.element-container button { position:relative; width:44px; height:44px; min-height:44px; padding:0; border-color:transparent; background:transparent; color:var(--muted); }
 .element-container:has(.place-action-icon)+.element-container button:hover { color:var(--ink); background:var(--soft); border-color:var(--line); }
@@ -198,14 +223,8 @@ input::placeholder,textarea::placeholder { color:var(--muted); opacity:1; }
 .element-container:has(.place-action-icon)+.element-container button p { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 .element-container:has(.place-action-icon)+.element-container button::before { content:""; position:absolute; inset:0; margin:auto; width:20px; height:20px; background:currentColor; mask-size:contain; mask-position:center; mask-repeat:no-repeat; }
 [data-testid="stForm"]:has(.place-alias-anchor) { padding:0; border:0; }
-[data-testid="stVerticalBlock"]:has(>.element-container .place-alias-anchor)>[data-testid="stHorizontalBlock"] { align-items:flex-start; }
-[data-testid="stVerticalBlock"]:has(>.element-container .place-confirm-anchor) { gap:8px; }
-[data-testid="stVerticalBlock"]:has(>.element-container .place-confirm-anchor)>[data-testid="stHorizontalBlock"] { flex-wrap:nowrap!important; gap:8px; }
-[data-testid="stVerticalBlock"]:has(>.element-container .place-confirm-anchor)>[data-testid="stHorizontalBlock"]>[data-testid="stColumn"] { flex:1 1 0!important; min-width:0!important; width:auto!important; }
 [data-testid="stMarkdownContainer"]:has(>.place-label) { margin:0; }
 .place-label strong { overflow-wrap:anywhere; }
-[data-testid="stVerticalBlock"]:has(>.element-container .place-row-anchor)>[data-testid="stExpander"] { border-top:0; }
-[data-testid="stVerticalBlock"]:has(>.element-container .place-row-anchor)>[data-testid="stExpander"] summary { padding:8px 0; }
 [data-testid="stVerticalBlock"]:has(>.element-container .settings-details-anchor) [data-testid="InputInstructions"] { position:static; height:auto; margin:3px 0 0; text-align:right; line-height:1.3; color:var(--muted); }
 [data-testid="stVerticalBlock"]:has(>.element-container .settings-details-anchor) [data-testid="stNumberInputContainer"] { background:var(--surface); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
 [data-testid="stVerticalBlock"]:has(>.element-container .settings-details-anchor) [data-testid="stNumberInputContainer"]:focus-within { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
