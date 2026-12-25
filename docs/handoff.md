@@ -2,6 +2,10 @@
 
 ## Estado útil
 
+- BLO-247 integra [Fast y Full](checks.md) sobre la base validada de BLO-297
+  en c2b1c72. Los locks incluyen Streamlit 1.54.0. Registrar el resultado
+  de la CI de rama en Linear por separado de la validación de la base.
+
 - BLO-297 sobre `ea4a53e` (Streamlit 1.54). En Tiempo, la columna de ajustes
   ensanchaba el área desplazable de 390 a 692 px. CSS adaptado a `stMain` y
   `stColumn`, con máscaras centradas sin depender del ancho de las etiquetas.

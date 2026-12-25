@@ -26,3 +26,8 @@ App personal de meteorología, Python/Streamlit, desplegada en Oracle con Coolif
 - Investigación de lluvia separada y no pública. No modificar el algoritmo,
   predicciones emitidas, plazos o recursos sin autorización. No promover investigación
   a producción junto con una corrección de interfaz.
+
+## Validación reproducible
+- Python según Dockerfile y dependencias de la rama; entorno propio reutilizable. Usar `python -m pytest` focalizado, scripts de comprobación de layout de `scripts/` solo si existen y afectan al cambio. No recrear venv ni repetir pruebas de CI del mismo SHA sin razón. CI/CD GitHub y Oracle: comprobar workflow real y versión que sirve HTTPS; no inferir despliegue por Git. Iván valida Android físico y solo se solicita cuando cambió el flujo.
+- Seguimiento: proyecto ClimateApp en Linear; actualizar la historia al cambiar de estado, no cada microiteración.
+- Usar [Fast o Full](docs/checks.md) con la .venv y los locks del proyecto. Full incluye Fast y se ejecuta una vez por SHA y entorno. Reservar las pruebas reales para verificaciones explícitas separadas.

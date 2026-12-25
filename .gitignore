@@ -76,3 +76,4 @@ Thumbs.db
 *.tmp
 ~$*
 data/meteostat_master.csv
+.python.local/

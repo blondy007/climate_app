@@ -40,7 +40,7 @@ APIs de pago ni recursos Oracle adicionales.
 ## Ejecución
 - `python -m climate_app.runtime`: web y recopilación automática.
 - `python -m climate_app.web run app.py`: solo web, con recuperación de sesión personal.
-- `python -m unittest discover -s tests -v`: pruebas sin APIs ni credenciales reales.
+- [Fast y Full](docs/checks.md) ejecutan pruebas aisladas sin APIs ni credenciales reales.
 - `node --test tests/*.test.cjs`: pruebas del componente de navegador.
 
 ## Docker

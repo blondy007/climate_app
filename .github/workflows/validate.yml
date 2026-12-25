@@ -8,18 +8,23 @@ permissions:
   contents: read
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # Internal main/codex heads already run on push. Keep PR coverage for forks.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository || (github.head_ref != 'main' && !startsWith(github.head_ref, 'codex/'))
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
-          cache: pip
-      - run: pip install -r requirements.txt
-      - run: python -m unittest discover -s tests -v
+          python-version-file: .python-version
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
-      - run: node --test tests/*.test.cjs
-      - run: git diff --check
+          node-version-file: .node-version
+      - name: Install locked check dependencies
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip --isolated --disable-pip-version-check install --index-url https://pypi.org/simple --require-hashes --only-binary=:all: -r requirements-checks-linux-x64.lock
+      - name: Run Full
+        run: .venv/bin/python -I scripts/check.py --mode Full

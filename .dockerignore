@@ -22,3 +22,4 @@ data/private
 .secrets
 application_default_credentials.json
 service-account*.json
+.python.local/
