@@ -1,18 +1,76 @@
 import os
 import tempfile
 import unittest
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
 from streamlit.testing.v1 import AppTest
 
 from climate_app.forecast.automatic import AUTOMATIC
-from climate_app.forecast.domain import Forecast, Location, utcnow
+from climate_app.forecast.domain import Forecast, Location, ProviderError, utcnow
 from climate_app.forecast.store import Store
 
 
 class AppTests(unittest.TestCase):
+    def test_fallback_keeps_late_hours_in_their_day_after_changing_place(self):
+        now = datetime(2026, 1, 5, 8, tzinfo=timezone.utc)
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "forecasts.sqlite3"
+            store = Store(path)
+            place_a = store.add_location("Lugar A", 20, -40, "UTC")
+            place_b = store.add_location("Lugar B", 21, -41, "UTC")
+            for place, provider, hours in (
+                (place_a, "ecmwf", [(1, 11), (24, 12), (25, 49)]),
+                (place_b, "icon", [(25, 21), (26, 23)]),
+            ):
+                store.save_forecast(place, Forecast(provider, now, [
+                    dict(valid_time=now + timedelta(hours=offset), temperature=temperature, precipitation=0)
+                    for offset, temperature in hours
+                ]))
+
+            with patch.dict(os.environ, {"CLIMATE_FORECAST_DB": str(path)}), \
+                 patch("climate_app.auth.owner_config", return_value=None), \
+                 patch("climate_app.ui.forecast_dashboard.utcnow", return_value=now), \
+                 patch("climate_app.forecast.refresh.utcnow", return_value=now), \
+                 patch("climate_app.forecast.refresh.fetch_open_meteo", side_effect=ProviderError("Fallo ficticio")), \
+                 patch("climate_app.forecast.refresh.fetch_metno", side_effect=ProviderError("Fallo ficticio")):
+                app = AppTest.from_file(str(Path(__file__).parents[1] / "app.py"))
+                app.session_state["preferred_forecast_provider"] = "ecmwf"
+                app.run(timeout=30)
+                self.assertFalse(app.exception)
+                hero_a = next(m.value for m in app.markdown if 'aria-label="Previsión de Lugar A"' in m.value)
+                hourly_a = next(m.value for m in app.markdown if 'id="hourly-section"' in m.value)
+
+                app.radio(key="forecast_location").set_value(place_b).run(timeout=30)
+                app.button(key="refresh_saved_forecast").click().run(timeout=30)
+                self.assertFalse(app.exception)
+                self.assertTrue(any("Mostramos ICON" in m.value for m in app.caption))
+                self.assertTrue(any("Conservamos la última previsión disponible" in m.value for m in app.warning))
+                hero_b = next(m.value for m in app.markdown if 'aria-label="Previsión de Lugar B"' in m.value)
+                self.assertNotIn("21°", hero_b)
+                self.assertNotIn("23°", hero_b)
+                self.assertIn("Sin previsión en las próximas 24 h", hero_b)
+                hourly_b = next(m.value for m in app.markdown if 'id="hourly-section"' in m.value)
+                self.assertEqual(hourly_b.count('class="hour-cell"'), 0)
+
+                app.button(key="forecast_day_2026-01-06").click().run(timeout=30)
+                self.assertFalse(app.exception)
+                selected = next(m.value for m in app.markdown if 'id="hourly-section"' in m.value)
+                self.assertIn("06/01", selected)
+                self.assertEqual(selected.count('class="hour-cell"'), 2)
+                self.assertIn("<strong>21°</strong>", selected)
+                self.assertIn("<strong>23°</strong>", selected)
+                for marker in ("11°", "12°", "49°"):
+                    self.assertNotIn(marker, hero_b + hourly_b + selected)
+
+                self.assertIn('aria-label="Mínima">↓ 11°', hero_a)
+                self.assertIn('aria-label="Máxima">↑ 12°', hero_a)
+                self.assertEqual(hourly_a.count('class="hour-cell"'), 2)
+                self.assertIn("<strong>11°</strong>", hourly_a)
+                self.assertIn("<strong>12°</strong>", hourly_a)
+                self.assertNotIn("49°", hero_a + hourly_a)
+
     def test_hero_refresh_relocates_and_recovery_survives_without_a_forecast(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "forecasts.sqlite3"

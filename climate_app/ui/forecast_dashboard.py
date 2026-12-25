@@ -347,11 +347,12 @@ def forecast_view(store, location, frame):
             refresh_notice(location)
         return
     first = main.iloc[0]
+    upcoming = main[main.valid_time <= now + pd.Timedelta(hours=24)]
     updated = main.fetched_at.max().tz_convert(location.timezone)
     stale = now - main.fetched_at.max() > pd.Timedelta(hours=9)
     refreshable = location.id.startswith("auto:")
     with hero.container():
-        st.markdown(hero_html(location, first, main, CHART_LABELS[provider], updated, stale, True), unsafe_allow_html=True)
+        st.markdown(hero_html(location, upcoming, CHART_LABELS[provider], updated, stale, True), unsafe_allow_html=True)
         if refreshable:
             st.button("Actualizar ubicación", key="refresh_device_location", on_click=refresh_device_location)
         else:
@@ -378,11 +379,12 @@ def forecast_view(store, location, frame):
         day_hours = main[main.valid_time.dt.tz_convert(location.timezone).dt.date == day]
         hourly_strip(day_hours, location.timezone, title=f"{day_label(day, location.timezone)} · {day:%d/%m}", selected=True)
     else:
-        hourly_strip(main, location.timezone)
+        hourly_strip(upcoming, location.timezone)
     reset_day = st.empty()
     if selected_day:
         reset_day.button("Ver próximas 24 horas", key="reset_forecast_day", on_click=select_day, args=(None,))
-    weather_details(first, direction(first.wind_direction))
+    if not upcoming.empty:
+        weather_details(first, direction(first.wind_direction))
     daily_cards(daily, main, location.timezone, on_select=select_day, selected_day=selected_day)
     with st.expander("Sobre la sensación térmica"):
         st.markdown(f"Estimación **a la sombra** a partir de la temperatura, la humedad y el viento de cada modelo, con el [método Steadman del Bureau of Meteorology]({SOURCE}). No incluye el sol directo.")

@@ -10,9 +10,9 @@ from climate_app.ui.design import daily_cards, daily_weather_kind, hero_html, ho
 
 
 class PresentationTests(unittest.TestCase):
-    def test_upcoming_hours_are_a_time_window_when_a_model_has_gaps(self):
-        now = pd.Timestamp.now(tz="UTC")
-        frame = pd.DataFrame({"valid_time": [now + pd.Timedelta(hours=h) for h in (1, 13, 25, 37)],
+    def test_hourly_strip_renders_only_the_available_hours(self):
+        times = pd.to_datetime(["2026-01-05T01:00Z", "2026-01-05T13:00Z"])
+        frame = pd.DataFrame({"valid_time": times,
                               "temperature": 12, "cloud_cover": 0, "precipitation": 0, "precip_probability": 0})
         with patch("climate_app.ui.design.st.markdown") as render:
             hourly_strip(frame, "Europe/Madrid")
@@ -112,7 +112,7 @@ class PresentationTests(unittest.TestCase):
         location = Location("test", '<img src=x onerror="alert(1)">', 40, -3)
         frame = pd.DataFrame([dict(valid_time=pd.Timestamp(when), temperature=20,
                                    temperature_p10=float("nan"), temperature_p90=float("nan"))])
-        output = hero_html(location, frame.iloc[0], frame, "Consenso", when)
+        output = hero_html(location, frame, "Consenso", when)
         self.assertIn("&lt;img", output)
         self.assertNotIn("<img", output)
         self.assertIn("PRÓXIMA HORA", output)
