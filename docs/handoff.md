@@ -1,6 +1,13 @@
-# Continuidad · 16 de noviembre de 2026
+# Continuidad · 25 de diciembre de 2026
 
 ## Estado útil
+
+- BLO-297 sobre `ea4a53e` (Streamlit 1.54). En Tiempo, la columna de ajustes
+  ensanchaba el área desplazable de 390 a 692 px. CSS adaptado a `stMain` y
+  `stColumn`, con máscaras centradas sin depender del ancho de las etiquetas.
+  Prueba local con datos sintéticos en `scripts/check_browser_layout.cjs`:
+  cuatro vistas a 320, 360, 390, 430 y 1366 px, sin desbordamiento de página.
+  Pendiente aceptación de Iván en Brave para Android físico.
 
 - Iconos de cielo: `35470e2` desplegado el 16/11/2026 por petición de Iván.
   Sol y nubes cubre 15–<85 % de nubosidad y el SVG deja más sol visible. Las filas
