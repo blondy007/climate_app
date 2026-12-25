@@ -281,7 +281,20 @@ class AppTests(unittest.TestCase):
                 self.assertEqual(app.radio(key="forecast_location").value, other_place)
                 app.radio(key="main_view").set_value("🎯 Aciertos").run(timeout=30)
                 self.assertEqual(len(app.exception), 0, str(app.exception))
-                app.radio(key="main_view").set_value("📊 Histórico").run(timeout=30)
+                from climate_app.data.master_repo import load_master_csv
+
+                master_csv = Path(temp) / "meteostat_master.csv"
+                master_csv.write_text(
+                    "station,datetime,temp,wspd,rhum\n"
+                    "08227,2025-01-10T12:00:00Z,8,10,60\n"
+                    "08227,2025-01-10T13:00:00Z,9,10,60\n",
+                    encoding="utf-8",
+                )
+                load_master_csv.clear()
+                self.addCleanup(load_master_csv.clear)
+                with patch("climate_app.data.master_repo.MASTER_FILE", master_csv), \
+                     patch("climate_app.data.paths.DEFAULT_FILE", Path(temp) / "raw.csv"):
+                    app.radio(key="main_view").set_value("📊 Histórico").run(timeout=30)
                 self.assertEqual(len(app.exception), 0, str(app.exception))
                 self.assertTrue(any(button.label == "Eliminar estación" for button in app.button))
                 self.assertTrue(any(select.label == "Ciudad(es)" for select in app.multiselect))
